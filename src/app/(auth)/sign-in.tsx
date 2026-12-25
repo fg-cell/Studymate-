@@ -33,6 +33,10 @@ export default function SignInScreen() {
 
   const onSubmit = async () => {
     setError('');
+    if (!configured) {
+      setError('Firebase is not configured. Add your Firebase keys to .env, then restart the app.');
+      return;
+    }
     const emailCheck = validateEmail(email);
     if (!emailCheck.ok) {
       setError(emailCheck.message);
@@ -158,7 +162,7 @@ export default function SignInScreen() {
           </View>
         ) : null}
 
-        <Button title="Sign in" onPress={onSubmit} loading={busy} disabled={!configured} icon="log-in-outline" />
+        <Button title="Sign in" onPress={onSubmit} loading={busy} icon="log-in-outline" />
 
         <PressableScale
           onPress={onForgotPassword}

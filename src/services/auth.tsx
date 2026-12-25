@@ -14,8 +14,8 @@ import { isFirebaseConfigured } from '@/config/env';
 import type { AuthUser } from '@/types';
 
 import { authErrorMessage } from './authErrors';
-import { createUserDoc, mapFirebaseUser } from './cloud';
-import { getFirebase } from './firebase';
+import { createUserDoc } from './cloud';
+import { getFirebase, mapFirebaseUser } from './firebase';
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -30,6 +30,17 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Best-effort profile row in Convex. Never blocks sign-in. */
+function syncUserDoc(user: AuthUser) {
+  if (!user.email) return;
+  createUserDoc(user.displayName ?? '', user.email).catch(() => {
+    // Convex auth may still be connecting. Try once more shortly.
+    setTimeout(() => {
+      createUserDoc(user.displayName ?? '', user.email).catch(() => undefined);
+    }, 2500);
+  });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   // Stay in the loading state only while Firebase can report an auth state.
@@ -41,8 +52,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(
       fb.auth,
       (firebaseUser) => {
-        setUser(firebaseUser ? mapFirebaseUser(firebaseUser) : null);
+        const next = firebaseUser ? mapFirebaseUser(firebaseUser) : null;
+        setUser(next);
         setInitializing(false);
+        if (next) syncUserDoc(next);
       },
       () => {
         setUser(null);
@@ -79,9 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (credential.user) {
           await updateProfile(credential.user, { displayName: name.trim() });
-          setUser(mapFirebaseUser(credential.user));
-          // Best-effort profile document. Local profile saving never depends on this.
-          createUserDoc(credential.user.uid, name.trim(), email.trim()).catch(() => undefined);
+          const next = mapFirebaseUser(credential.user);
+          setUser(next);
+          syncUserDoc(next);
         }
       } catch (error) {
         throw new Error(authErrorMessage(error));
@@ -114,7 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const credential = GoogleAuthProvider.credential(idToken);
         const result = await signInWithCredential(auth, credential);
         if (result.user) {
-          setUser(mapFirebaseUser(result.user));
+          const next = mapFirebaseUser(result.user);
+          setUser(next);
+          syncUserDoc(next);
         }
       } catch (error) {
         throw new Error(authErrorMessage(error));

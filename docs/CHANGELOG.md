@@ -18,13 +18,13 @@ First working version of StudyMate on Expo SDK 58.
 - Subscription: Stripe checkout on web, Superwall on mobile, local test paywall fallback.
 - Profile and settings: profile edit, theme, notification prefs, dev paywall switch.
 - Design system: light and dark themes, indigo primary, gold Plus, gradient and orbs, animated icons, press feedback, blurred tab bar.
-- Cloud Functions: `generateStudySet`, `generateStudyMaterial`, `createCheckout`, `stripeWebhook`.
-- Firebase config: `firebase.json`, `firestore.rules`, `storage.rules`.
+- Convex backend: `generateStudySet`, `generateStudyMaterial`, `send`, `replyFor`, `setSubscription`, `/chat-history`.
+- Firebase config kept for Auth: `firebase.json`, `firestore.rules`, `storage.rules` (legacy).
 - Tests: 27 unit tests for templates, reminders, validation and format helpers.
 - Docs: architecture, schema, setup, deployment, security, API, testing, troubleshooting, assessment.
 
 ### Notes
 
-- Rules and functions are not deployed.
+- Convex functions are deployed.
 - No device or emulator run yet.
-- Icons and splash images are template placeholders.
+- Icons and splash images updated.

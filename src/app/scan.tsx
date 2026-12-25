@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Screen } from '@/components/ui/Screen';
 import { useToast } from '@/components/ui/Toast';
-import { isFirebaseConfigured } from '@/config/env';
+import { isConvexConfigured } from '@/config/env';
 import { useAuth } from '@/services/auth';
 import { bytesToBase64, readUriBytes } from '@/services/fileStorage';
 import { cloudErrorMessage, uploadFileToCloud } from '@/services/library';
@@ -131,7 +131,7 @@ export default function ScanScreen() {
 
   const onUpload = async () => {
     if (!result) return;
-    if (!uid || !isFirebaseConfigured) {
+    if (!uid || !isConvexConfigured) {
       toast.show('Sign in to upload the PDF to your cloud account.', 'error');
       return;
     }

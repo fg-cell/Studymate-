@@ -4,9 +4,13 @@
 
 `.env` is missing or incomplete. Copy `.env.example` to `.env`, set `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID` and `EXPO_PUBLIC_FIREBASE_APP_ID`, then restart with `npx expo start -c`.
 
+## "Convex is not configured"
+
+`.env` is missing `EXPO_PUBLIC_CONVEX_URL`. Set it to your Convex deployment URL, then restart with `npx expo start -c`.
+
 ## Google sign-in does nothing
 
-- Add at least one `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID` to `.env` and restart.
+- Add the client id for your platform to `.env` and restart: `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` on Android, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` on iOS, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` on web. The web id is used as a fallback on mobile.
 - For Android, the OAuth client needs package `com.studymate.app` and the correct SHA-1.
 - Enable Google in Firebase Auth and add the web client id.
 
@@ -28,19 +32,20 @@ Camera needs a development build or a device with camera permission. In Expo Go,
 
 ## AI says Plus is required
 
-Plus comes from the Firestore document `users/{uid}/subscription/current` with `active: true`. The local test switch does not unlock AI. Use Stripe checkout or set the document with the Admin SDK for tests.
+Plus comes from the Convex subscription document. The local test switch does not unlock AI. Use the test paywall or set the document with `npx convex run subscriptions:setSubscription '{"uid":"...","active":true,"status":"active"}'`.
 
 ## AI fails with "not configured"
 
-Set the function secrets and parameters, then deploy again:
+Set the Convex env vars and deploy again:
 
 ```bash
-firebase functions:secrets:set QIANFAN_API_KEY
+npx convex env set QIANFAN_API_KEY <key>
+npx convex dev --once
 ```
 
 ## Cloud sync failed toast
 
-The save stays on the device. Check that Firebase rules are deployed and that the user is signed in.
+The save stays on the device. Check that the user is signed in and that Convex is reachable.
 
 ## ESLint or TypeScript
 

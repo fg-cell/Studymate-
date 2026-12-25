@@ -1,3 +1,5 @@
+import { errorInfo, isNetworkMessage } from './convex';
+
 const MESSAGES: Record<string, string> = {
   'auth/invalid-email': 'That email address is not valid.',
   'auth/user-disabled': 'This account has been disabled.',
@@ -24,23 +26,15 @@ export function authErrorMessage(error: unknown): string {
 }
 
 export function friendlyFunctionError(error: unknown): string {
-  const code =
-    error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
-  const serverMessage =
-    error && typeof error === 'object' && 'message' in error ? String((error as { message?: unknown }).message) : '';
+  const { code, message } = errorInfo(error);
 
-  if (code.includes('unauthenticated')) return 'Sign in to use AI tools.';
-  if (code.includes('permission-denied')) {
-    return serverMessage && !/insufficient/i.test(serverMessage)
-      ? serverMessage
-      : 'StudyMate Plus is required for this feature.';
-  }
-  if (code.includes('not-found')) return 'The Cloud Function is not deployed yet. Deploy it first.';
-  if (code.includes('invalid-argument')) return serverMessage || 'Check your input and try again.';
-  if (code.includes('unavailable') || code.includes('internal')) {
+  if (code === 'unauthenticated') return 'Sign in to use AI tools.';
+  if (code === 'permission-denied') return message || 'StudyMate Plus is required for this feature.';
+  if (code === 'not-found') return message || 'The item was not found.';
+  if (code === 'invalid-argument') return message || 'Check your input and try again.';
+  if (code === 'unavailable' || code === 'internal' || isNetworkMessage(message)) {
     return 'The AI service is not available right now. Try again later.';
   }
-  if (code.includes('failed-precondition')) return serverMessage || 'The service is not configured yet.';
-  if (error instanceof Error && error.message) return error.message;
-  return 'The request failed. Try again.';
+  if (code === 'failed-precondition') return message || 'The service is not configured yet.';
+  return message || 'The request failed. Try again.';
 }

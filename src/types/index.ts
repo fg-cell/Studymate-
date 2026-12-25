@@ -102,5 +102,5 @@ export type SubscriptionState = {
   plan: 'Free' | 'Plus';
   /** Local test paywall flag. Never unlocks Plus. */
   devFlag: boolean;
-  source: 'firestore' | 'none';
+  source: 'convex' | 'none';
 };

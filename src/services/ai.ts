@@ -1,15 +1,8 @@
-import { httpsCallable } from 'firebase/functions';
-
+import { api } from '../../convex/_generated/api';
 import type { StudySet } from '@/types';
 
 import { friendlyFunctionError } from './authErrors';
-import { getFirebase } from './firebase';
-
-function requireFunctions() {
-  const fb = getFirebase();
-  if (!fb) throw new Error('Firebase is not configured. Add Firebase keys to .env.');
-  return fb.functions;
-}
+import { requireConvex } from './convex';
 
 function normalizeStudySet(raw: unknown): StudySet {
   const data = (raw ?? {}) as Record<string, unknown>;
@@ -52,13 +45,11 @@ function normalizeStudySet(raw: unknown): StudySet {
   return { summary, flashcards, quiz };
 }
 
-/** Calls the generateStudySet Cloud Function (Baidu Qianfan ERNIE). */
+/** Builds a study set with Baidu Qianfan ERNIE through the Convex backend. */
 export async function generateStudySet(text: string): Promise<StudySet> {
-  const functions = requireFunctions();
-  const callable = httpsCallable<{ text: string }, unknown>(functions, 'generateStudySet');
   try {
-    const result = await callable({ text });
-    return normalizeStudySet(result.data);
+    const result = await requireConvex().action(api.ai.generateStudySet, { text });
+    return normalizeStudySet(result);
   } catch (error) {
     throw new Error(friendlyFunctionError(error));
   }
@@ -66,16 +57,11 @@ export async function generateStudySet(text: string): Promise<StudySet> {
 
 export type GeneratedMaterialKind = 'pdf' | 'slides';
 
-/** Calls generateStudyMaterial to build a real PDF or PPTX file in Cloud Storage. */
+/** Builds a real PDF or PPTX file in Convex file storage and returns its link. */
 export async function generateStudyMaterial(kind: GeneratedMaterialKind, text: string): Promise<string> {
-  const functions = requireFunctions();
-  const callable = httpsCallable<{ kind: GeneratedMaterialKind; text: string }, unknown>(
-    functions,
-    'generateStudyMaterial'
-  );
   try {
-    const result = await callable({ kind, text });
-    const data = (result.data ?? {}) as Record<string, unknown>;
+    const result = await requireConvex().action(api.ai.generateStudyMaterial, { kind, text });
+    const data = (result ?? {}) as Record<string, unknown>;
     const url = typeof data.url === 'string' ? data.url : '';
     if (!url) throw new Error('The generator did not return a file link.');
     return url;

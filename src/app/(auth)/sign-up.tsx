@@ -33,6 +33,10 @@ export default function SignUpScreen() {
 
   const onSubmit = async () => {
     setError('');
+    if (!configured) {
+      setError('Firebase is not configured. Add your Firebase keys to .env, then restart the app.');
+      return;
+    }
     const nameCheck = validateDisplayName(name);
     if (!nameCheck.ok) return setError(nameCheck.message);
     const emailCheck = validateEmail(email);
@@ -97,7 +101,7 @@ export default function SignUpScreen() {
           </View>
         ) : null}
 
-        <Button title="Create account" onPress={onSubmit} loading={busy} disabled={!configured} icon="person-add-outline" />
+        <Button title="Create account" onPress={onSubmit} loading={busy} icon="person-add-outline" />
       </Card>
 
       <View style={styles.footer}>

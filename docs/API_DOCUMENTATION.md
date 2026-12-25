@@ -1,10 +1,19 @@
 # API documentation
 
-## Cloud Functions
+## Convex backend
 
-Region: `EXPO_PUBLIC_FUNCTIONS_REGION`, default `us-central1`.
+Backend runs on Convex. Auth uses Firebase Auth tokens verified by Convex.
 
-### `generateStudySet` (callable)
+Convex functions are in `convex/`:
+
+- `ai.ts` — `generateStudySet`, `generateStudyMaterial` (Plus only)
+- `chat.ts` — `send`, `replyFor` (in-app chat)
+- `subscriptions.ts` — `setSubscription`, `getSubscription`
+- `http.ts` — `/chat-history` endpoint
+
+## AI functions
+
+### `generateStudySet` (action)
 
 Needs: signed-in user with Plus.
 
@@ -35,7 +44,7 @@ Limits: up to 12 flashcards and 8 quiz questions after cleanup.
 
 Errors: `unauthenticated`, `permission-denied`, `invalid-argument`, `failed-precondition`, `unavailable`, `internal`.
 
-### `generateStudyMaterial` (callable)
+### `generateStudyMaterial` (action)
 
 Needs: signed-in user with Plus.
 
@@ -50,45 +59,42 @@ Request:
 Response:
 
 ```json
-{ "url": "https://firebasestorage.googleapis.com/..." }
+{ "url": "https://...convex.cloud/api/storage/..." }
 ```
 
-The file is saved at `users/{uid}/generated/pdf-{timestamp}.pdf` or `slides-{timestamp}.pptx`.
+The file is saved in Convex storage. The URL points to the generated PDF or PPTX.
 
-### `createCheckout` (callable)
+### `send` (mutation)
 
-Needs: signed-in user. No Plus needed.
+Needs: signed-in user.
 
-Request: none (empty object).
+Request:
+
+```json
+{ "conversationId": "optional", "text": "message", "provider": "openrouter" }
+```
 
 Response:
 
 ```json
-{ "url": "https://checkout.stripe.com/..." }
+{ "conversationId": "id", "reply": "string", "provider": "openrouter" }
 ```
 
-Uses `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `APP_URL`.
-Success URL: `{APP_URL}/subscription?checkout=success`. Cancel URL: `{APP_URL}/subscription?checkout=cancel`.
+### `/chat-history` (HTTP endpoint)
 
-### `stripeWebhook` (HTTP)
+Method: GET. Header: `Authorization: Bearer <CHAT_HISTORY_API_KEY>`.
 
-Method: POST. Header: `stripe-signature`.
+Query: `uid` (required).
 
-Events handled:
-
-- `checkout.session.completed`
-- `customer.subscription.created`
-- `customer.subscription.updated`
-- `customer.subscription.deleted`
-
-Writes `users/{uid}/subscription/current` with `active`, `status`, `plan` and Stripe ids.
+Returns the stored chat history for that user.
 
 ## AI provider
 
-- Endpoint: `https://qianfan.baidubce.com/v2/chat/completions`
-- Auth: `Authorization: Bearer <QIANFAN_API_KEY>`
-- Model: `QIANFAN_MODEL` (default `ernie-4.0-turbo-8k`)
-- Temperature 0.4, max tokens 2048.
+- OpenRouter is tried first when `OPENROUTER_API_KEY` is set. It fetches free models and picks a working one.
+- Qianfan is used as fallback.
+- DeepSeek is available when its key is set.
+- Model: set by `OPENROUTER_MODEL` or `OPENROUTER_MODELS`. Default probes free models.
+- Temperature 0.4, max tokens 1024 for chat, 3000 for study sets.
 
 ## Client services
 
@@ -96,7 +102,7 @@ Writes `users/{uid}/subscription/current` with `active`, `status`, `plan` and St
 | --- | --- |
 | `services/auth` | `AuthProvider`, `useAuth` |
 | `services/subscription` | `SubscriptionProvider`, `useSubscription` |
-| `services/cloud` | Firestore helpers, `fetchSubscriptionCloud`, `createUserDoc` |
+| `services/convex` | Convex client helpers |
 | `services/localStore` | `readJson`, `writeJson`, namespaced keys |
 | `services/library` | `listFiles`, file metadata helpers |
 | `services/libraryActions` | `pickAndSaveFile`, `shareLocalFile` |

@@ -16,7 +16,7 @@ import { Screen } from '@/components/ui/Screen';
 import { SearchBar } from '@/components/ui/SearchBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { isFirebaseConfigured } from '@/config/env';
+import { isConvexConfigured } from '@/config/env';
 import { useAuth } from '@/services/auth';
 import {
   cloudErrorMessage,
@@ -62,7 +62,7 @@ export default function LibraryScreen() {
     setFiles(local);
     setLoading(false);
 
-    if (isFirebaseConfigured) {
+    if (isConvexConfigured) {
       setSyncing(true);
       try {
         const merged = await refreshCloudFiles(uid);
@@ -146,7 +146,7 @@ export default function LibraryScreen() {
   };
 
   const onUploadCloud = async (file: StudyFile) => {
-    if (!uid || !isFirebaseConfigured) {
+    if (!uid || !isConvexConfigured) {
       toast.show('Sign in to upload files to your cloud account.', 'error');
       return;
     }
@@ -195,7 +195,7 @@ export default function LibraryScreen() {
       actions.push({ label: 'Download', icon: 'download-outline', onPress: () => onDownload(file), tone: 'primary' });
     } else {
       actions.push({ label: 'Share', icon: 'share-outline', onPress: () => onShare(file) });
-      if (uid && isFirebaseConfigured && !file.cloudUrl) {
+      if (uid && isConvexConfigured && !file.cloudUrl) {
         actions.push({ label: 'Cloud upload', icon: 'cloud-upload-outline', onPress: () => onUploadCloud(file) });
       }
     }
@@ -211,7 +211,7 @@ export default function LibraryScreen() {
           subtitle={loading ? 'Loading…' : `${files.length} item${files.length === 1 ? '' : 's'} · saved on this device`}
           showBack={false}
           right={
-            uid && isFirebaseConfigured ? (
+            uid && isConvexConfigured ? (
               <PressableScale
                 onPress={() => {
                   load().then(() => toast.show('Library synced.', 'success')).catch(() => undefined);

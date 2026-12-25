@@ -225,8 +225,8 @@ export default function ToolsScreen() {
           onPress={onGenerate}
         />
         <AppText variant="caption" color={colors.textMuted}>
-          StudyMate sends your notes to the secure generateStudySet Cloud Function (Baidu Qianfan ERNIE). The function
-          must be deployed and your account must have an active Plus subscription.
+          StudyMate sends your notes to the secure StudyMate backend (OpenRouter). Your account must have an
+          active Plus subscription.
         </AppText>
       </Card>
 
@@ -258,7 +258,7 @@ export default function ToolsScreen() {
       <Card style={styles.card}>
         <AppText variant="heading">Generate files</AppText>
         <AppText variant="body" color={colors.textSecondary}>
-          Create a real PDF or PowerPoint file from your notes. This needs the generateStudyMaterial Cloud Function.
+          Create a real PDF or PowerPoint file from your notes. This needs an active Plus subscription.
         </AppText>
         {materialError ? (
           <View style={[styles.errorBox, { backgroundColor: colors.dangerSoft }]}>

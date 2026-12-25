@@ -15,6 +15,10 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
 );
 
+/** Convex deployment URL, for example https://happy-animal-123.convex.cloud */
+export const convexUrl = (process.env.EXPO_PUBLIC_CONVEX_URL ?? '').trim();
+export const isConvexConfigured = /^https?:\/\//.test(convexUrl);
+
 export const googleClientIds = {
   web: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
   android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
@@ -24,15 +28,5 @@ export const googleClientIds = {
 export function isGoogleConfigured(): boolean {
   return Boolean(googleClientIds.web || googleClientIds.android || googleClientIds.ios);
 }
-
-export const superwallConfig = {
-  androidKey: process.env.EXPO_PUBLIC_SUPERWALL_ANDROID_KEY ?? '',
-  iosKey: process.env.EXPO_PUBLIC_SUPERWALL_IOS_KEY ?? '',
-  placement: process.env.EXPO_PUBLIC_SUPERWALL_PLACEMENT_ID || 'subscription',
-};
-
-export const stripePublishableKey = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
-
-export const functionsRegion = process.env.EXPO_PUBLIC_FUNCTIONS_REGION || 'us-central1';
 
 export const GOOGLE_CREDENTIALS_URL = 'https://console.cloud.google.com/apis/credentials';

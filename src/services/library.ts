@@ -1,13 +1,13 @@
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-
-import { isFirebaseConfigured } from '@/config/env';
+import type { Id } from '../../convex/_generated/dataModel';
+import { api } from '../../convex/_generated/api';
+import { isConvexConfigured } from '@/config/env';
 import type { FileKind, StudyFile, StudyFileSource } from '@/types';
 import { extensionOf, sanitizeFileName } from '@/utils/format';
 import { createId } from '@/utils/id';
 
-import { deleteCloudFileMeta, listCloudFilesMeta, saveCloudFileMeta } from './cloud';
+import { listCloudFilesMeta } from './cloud';
+import { errorInfo, isNetworkMessage, requireConvex } from './convex';
 import { deleteLocalFile, localFileExists, persistBytes, readStoredBytes, readUriBytes } from './fileStorage';
-import { getFirebase, isFirebasePermissionError } from './firebase';
 import { listItems, removeItem, replaceItems, upsertItem } from './localStore';
 
 const FILES_COLLECTION = 'files';
@@ -74,63 +74,59 @@ export async function deleteFile(uid: string | null, file: StudyFile): Promise<v
   await removeItem(uid, FILES_COLLECTION, file.id);
   deleteLocalFile(file.id, file.localUri);
 
-  if (!uid || !isFirebaseConfigured) return;
+  if (!uid || !isConvexConfigured) return;
   try {
-    await deleteCloudFileMeta(uid, file.id);
+    // Deletes the metadata row and the Convex storage object.
+    await requireConvex().mutation(api.files.remove, { fileId: file.id });
   } catch {
-    // Metadata may not exist in the cloud.
-  }
-  if (file.cloudPath) {
-    const fb = getFirebase();
-    if (fb) {
-      try {
-        await deleteObject(ref(fb.storage, file.cloudPath));
-      } catch {
-        // The Storage object may already be gone.
-      }
-    }
+    // The file may not exist in the cloud.
   }
 }
 
 export function cloudErrorMessage(error: unknown): string {
-  if (isFirebasePermissionError(error)) {
-    return 'Missing or insufficient permissions. Deploy the Firestore and Storage rules, then try again.';
-  }
-  if (error instanceof Error && error.message) return error.message;
+  const { code, message } = errorInfo(error);
+  if (code === 'unauthenticated') return 'Sign in to sync files to your cloud account.';
+  if (code === 'permission-denied') return message || 'You cannot use this cloud file.';
+  if (message && !isNetworkMessage(message)) return message;
   return 'Cloud sync failed. Check your connection and try again.';
 }
 
-/** Uploads local bytes to users/{uid}/files/... and saves metadata in Firestore. */
+/** Uploads local bytes to Convex file storage and saves metadata. */
 export async function uploadFileToCloud(uid: string, file: StudyFile): Promise<StudyFile> {
-  const fb = getFirebase();
-  if (!fb || !isFirebaseConfigured) {
-    throw new Error('Cloud upload needs a signed-in account and Firebase configuration.');
+  if (!uid || !isConvexConfigured) {
+    throw new Error('Cloud upload needs a signed-in account and a Convex URL in .env.');
   }
   if (!file.localUri || !localFileExists(file.localUri)) {
     throw new Error('This file is not on the device. Download it first.');
   }
 
+  const client = requireConvex();
   const bytes = await readStoredBytes(file.localUri);
-  const ext = extensionOf(file.name) || (file.kind === 'pdf' ? 'pdf' : 'bin');
-  const path = `users/${uid}/files/${file.id}.${ext}`;
-  const storageRef = ref(fb.storage, path);
-  await uploadBytes(storageRef, bytes, { contentType: file.mimeType || 'application/octet-stream' });
-  const url = await getDownloadURL(storageRef);
+  const mimeType = file.mimeType || 'application/octet-stream';
 
-  await saveCloudFileMeta(uid, {
-    id: file.id,
+  const uploadUrl = await client.mutation(api.files.generateUploadUrl, {});
+  const upload = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': mimeType },
+    body: bytes as unknown as BodyInit,
+  });
+  if (!upload.ok) throw new Error('Cloud upload failed. Try again.');
+  const stored = (await upload.json()) as { storageId?: string };
+  if (!stored.storageId) throw new Error('Cloud upload failed. Try again.');
+
+  const saved = await client.mutation(api.files.saveFile, {
+    fileId: file.id,
+    storageId: stored.storageId as Id<'_storage'>,
     name: file.name,
-    url,
-    path,
-    createdAt: file.createdAt,
-    mimeType: file.mimeType,
+    mimeType,
     size: bytes.byteLength,
+    createdAt: file.createdAt,
   });
 
   const updated: StudyFile = {
     ...file,
-    cloudPath: path,
-    cloudUrl: url,
+    cloudPath: saved.path,
+    cloudUrl: saved.url,
     ownerUid: uid,
     size: bytes.byteLength,
   };
@@ -141,7 +137,7 @@ export async function uploadFileToCloud(uid: string, file: StudyFile): Promise<S
 /** Merges cloud file metadata into the local library. Cloud-only items show Download. */
 export async function refreshCloudFiles(uid: string): Promise<StudyFile[]> {
   const local = await listFiles(uid);
-  const cloudMeta = await listCloudFilesMeta(uid);
+  const cloudMeta = await listCloudFilesMeta();
   const byId = new Map<string, StudyFile>(local.map((file) => [file.id, file]));
 
   for (const meta of cloudMeta) {

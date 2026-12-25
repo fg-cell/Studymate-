@@ -1,20 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import * as FirebaseAuth from 'firebase/auth';
-import type { Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
-import { getFunctions, type Functions } from 'firebase/functions';
-import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import type { Auth, User } from 'firebase/auth';
 import { Platform } from 'react-native';
 
-import { firebaseConfig, functionsRegion, isFirebaseConfigured } from '@/config/env';
+import { firebaseConfig, isFirebaseConfigured } from '@/config/env';
 
 export type FirebaseServices = {
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
-  storage: FirebaseStorage;
-  functions: Functions;
 };
 
 let cached: FirebaseServices | null = null;
@@ -23,6 +17,7 @@ type ReactNativeAuthModule = typeof FirebaseAuth & {
   getReactNativePersistence?: (storage: unknown) => FirebaseAuth.Persistence;
 };
 
+/** Firebase is used for sign-in only. Data and server code live in Convex. */
 export function getFirebase(): FirebaseServices | null {
   if (!isFirebaseConfigured) return null;
   if (cached) return cached;
@@ -47,14 +42,17 @@ export function getFirebase(): FirebaseServices | null {
     }
   }
 
-  cached = {
-    app,
-    auth,
-    db: getFirestore(app),
-    storage: getStorage(app),
-    functions: getFunctions(app, functionsRegion),
-  };
+  cached = { app, auth };
   return cached;
+}
+
+export function mapFirebaseUser(user: User): { uid: string; email: string; displayName?: string; photoURL?: string } {
+  return {
+    uid: user.uid,
+    email: user.email ?? '',
+    displayName: user.displayName ?? undefined,
+    photoURL: user.photoURL ?? undefined,
+  };
 }
 
 export function isFirebasePermissionError(error: unknown): boolean {

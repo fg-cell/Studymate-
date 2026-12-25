@@ -52,17 +52,16 @@ The tab bar is custom (`src/components/StudyTabBar.tsx`): blurred, floating, wit
 ## Data flow
 
 1. Screens load from AsyncStorage through `localStore.ts`. Keys use the uid, or `local` when signed out.
-2. Saves write locally first, then try Firestore or Storage. A failed cloud write does not lose the local copy.
-3. The subscription state comes only from a Firestore snapshot of `users/{uid}/subscription/current`.
-4. AI and export calls go to Cloud Functions, which check Plus on the server.
-
-## Payments
-
-- Web: `createCheckout` makes a Stripe Checkout session; `stripeWebhook` updates the subscription document.
-- Mobile: Superwall paywall runs when a Superwall key is set and the app is not in Expo Go.
-- No keys: the app shows a local test paywall. Its device flag never sets `active` to true.
+2. Saves write locally first, then try Convex or Storage. A failed cloud write does not lose the local copy.
+3. The subscription state comes only from a Convex data subscription of `users/{uid}/subscription/current`.
+4. AI and export calls go to Convex actions, which check Plus on the server.
 
 ## AI
 
-`generateStudySet` and `generateStudyMaterial` call Baidu Qianfan ERNIE (`ernie-4.0-turbo-8k` by default).
-The model name is set by the `QIANFAN_MODEL` parameter. Output is parsed and cleaned before it returns.
+`generateStudySet` and `generateStudyMaterial` call Convex actions. OpenRouter selects a working model automatically if `OPENROUTER_API_KEY` is set. Otherwise Qianfan is used. Output is parsed and cleaned before it returns.
+
+## Payments
+
+- Web: Convex subscriptions set `active:true` on checkout success.
+- Mobile: Superwall paywall runs when a Superwall key is set and the app is not in Expo Go.
+- No keys: the app shows a local test paywall. Its device flag never sets `active` to true.

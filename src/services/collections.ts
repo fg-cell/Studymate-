@@ -1,4 +1,4 @@
-import { isFirebaseConfigured } from '@/config/env';
+import { isConvexConfigured } from '@/config/env';
 
 import { deleteCollectionItem, syncCollectionItem } from './cloud';
 import { listItems, removeItem, upsertItem } from './localStore';
@@ -24,9 +24,9 @@ export async function saveCollectionItem<T extends { id: string }>(
   item: T
 ): Promise<{ synced: boolean }> {
   await upsertItem(uid, collection, item);
-  if (!uid || !isFirebaseConfigured) return { synced: false };
+  if (!uid || !isConvexConfigured) return { synced: false };
   try {
-    await syncCollectionItem(uid, collection, item);
+    await syncCollectionItem(collection, item);
     return { synced: true };
   } catch {
     return { synced: false };
@@ -39,9 +39,9 @@ export async function deleteCollectionItemAll(
   id: string
 ): Promise<void> {
   await removeItem(uid, collection, id);
-  if (!uid || !isFirebaseConfigured) return;
+  if (!uid || !isConvexConfigured) return;
   try {
-    await deleteCollectionItem(uid, collection, id);
+    await deleteCollectionItem(collection, id);
   } catch {
     // Local delete already succeeded.
   }

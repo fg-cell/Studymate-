@@ -1,6 +1,6 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PdfErrorBoundary } from '@/components/PdfErrorBoundary';
@@ -14,32 +14,9 @@ import { useAuth } from '@/services/auth';
 import { localFileExists } from '@/services/fileStorage';
 import { listFiles } from '@/services/library';
 import { shareLocalFile } from '@/services/libraryActions';
+import { loadPdfComponent, type PdfLoadResult } from '@/services/pdfModule';
 import { Radius, Spacing, useAppTheme } from '@/theme';
 import type { StudyFile } from '@/types';
-
-type PdfProps = {
-  source: { uri: string };
-  style: object;
-  onError?: (error: unknown) => void;
-  onLoadComplete?: (pages: number) => void;
-  enableAntialiasing?: boolean;
-  trustAllCerts?: boolean;
-  renderActivityIndicator?: () => React.ReactElement;
-};
-
-type PdfLoadResult = { Component: ComponentType<PdfProps> | null; error: string };
-
-function loadPdfComponent(): PdfLoadResult {
-  try {
-    // Loaded only in a development/production build (not Expo Go).
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('react-native-pdf') as { default?: ComponentType<PdfProps> };
-    if (!mod.default) throw new Error('No PDF component');
-    return { Component: mod.default, error: '' };
-  } catch {
-    return { Component: null, error: 'The PDF viewer is not available in this build.' };
-  }
-}
 
 function NativePdfView({ uri }: { uri: string }) {
   const { colors } = useAppTheme();

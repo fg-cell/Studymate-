@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -91,6 +92,7 @@ export default function HomeScreen() {
     user?.displayName?.trim() ||
     user?.email?.split('@')[0] ||
     'Student';
+  const avatarUri = profile?.photoUri || user?.photoURL || '';
   const hour = now.getHours();
   const today = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -142,12 +144,16 @@ export default function HomeScreen() {
             styles.avatar,
             { backgroundColor: isPlus ? colors.goldStrong : colors.primary },
           ]}>
-          <AnimatedIcon
-            name={isPlus ? 'diamond' : 'person'}
-            size={20}
-            color={isPlus ? '#1B1405' : colors.onPrimary}
-            motion={isPlus ? 'breathe' : 'none'}
-          />
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <AnimatedIcon
+              name={isPlus ? 'diamond' : 'person'}
+              size={20}
+              color={isPlus ? '#1B1405' : colors.onPrimary}
+              motion={isPlus ? 'breathe' : 'none'}
+            />
+          )}
         </PressableScale>
       </View>
 
@@ -354,6 +360,13 @@ export default function HomeScreen() {
           onPress={() => router.push('/notes')}
         />
         <ListRow
+          title="AI Chat"
+          subtitle="Chat with DeepSeek or Qianfan, Plus only"
+          icon="chatbubbles-outline"
+          trailing={<AnimatedIcon name="chevron-forward" size={18} color={colors.textMuted} />}
+          onPress={() => router.push('/chat')}
+        />
+        <ListRow
           title="Profile and settings"
           subtitle="Account, notifications and subscription"
           icon="settings-outline"
@@ -379,6 +392,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 46,
+    height: 46,
+    borderRadius: Radius.pill,
   },
   statusRow: {
     flexDirection: 'row',

@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
 
-import { isFirebaseConfigured } from '@/config/env';
+import { isConvexConfigured } from '@/config/env';
+import { api } from '../../convex/_generated/api';
 import type { SubscriptionState } from '@/types';
 
 import { useAuth } from './auth';
 import { fetchSubscriptionCloud } from './cloud';
-import { getFirebase } from './firebase';
+import { getConvex } from './convex';
 import { globalKey, readJson, writeJson } from './localStore';
 
 type SubscriptionContextValue = {
@@ -38,30 +38,47 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!user || !isFirebaseConfigured) return;
-    const fb = getFirebase();
-    if (!fb) return;
+    if (!user || !isConvexConfigured) return;
+    const client = getConvex();
+    if (!client) return;
     const uid = user.uid;
+    let active = true;
 
-    const unsubscribe = onSnapshot(
-      doc(fb.db, 'users', uid, 'subscription', 'current'),
-      (snap) => {
-        const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
-        const active = data.active === true;
-        const status = typeof data.status === 'string' ? data.status : active ? 'active' : 'inactive';
-        setCloud({ uid, active, status });
-      },
-      () => {
-        // Rules may be undeployed. Signed-out/inactive is the safe default.
+    const watch = client.watchQuery(api.subscriptions.getCurrent, {});
+    const apply = () => {
+      if (!active) return;
+      let result: { active: boolean; status: string } | undefined;
+      try {
+        result = watch.localQueryResult();
+      } catch {
+        // The server rejected the read. Keep Plus locked.
         setCloud({ uid, active: false, status: 'inactive' });
+        return;
       }
-    );
-    return unsubscribe;
+      if (!result) return;
+      const nextActive = result.active === true;
+      const status = typeof result.status === 'string' ? result.status : nextActive ? 'active' : 'inactive';
+      setCloud({ uid, active: nextActive, status });
+    };
+
+    const unsubscribe = watch.onUpdate(apply);
+    apply();
+
+    // Catch an auth or server error so the state leaves the loading state.
+    client.query(api.subscriptions.getCurrent, {}).catch(() => {
+      if (!active) return;
+      setCloud({ uid, active: false, status: 'inactive' });
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [user]);
 
   // Derived from the server snapshot. There is no local path to active = true.
   const serverState: SubscriptionState = useMemo(() => {
-    if (!user || !isFirebaseConfigured) {
+    if (!user || !isConvexConfigured) {
       return {
         loading: false,
         active: false,
@@ -79,7 +96,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       status: loaded ? cloud.status : 'inactive',
       plan: active ? 'Plus' : 'Free',
       devFlag,
-      source: active ? 'firestore' : 'none',
+      source: active ? 'convex' : 'none',
     };
   }, [user, cloud, devFlag]);
 
@@ -91,9 +108,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, [devFlag]);
 
   const refresh = useCallback(async () => {
-    if (!user || !isFirebaseConfigured) return;
+    if (!user || !isConvexConfigured) return;
     try {
-      const result = await fetchSubscriptionCloud(user.uid);
+      const result = await fetchSubscriptionCloud();
       setCloud({ uid: user.uid, active: result.active, status: result.status });
     } catch {
       // Keep the current known state if the refresh fails.

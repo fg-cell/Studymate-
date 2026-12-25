@@ -1,91 +1,61 @@
-import type { User } from 'firebase/auth';
-import {
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  collection,
-  setDoc,
-} from 'firebase/firestore';
-
-import { getFirebase } from './firebase';
+import { api } from '../../convex/_generated/api';
 import type { Profile } from '@/types';
 
-function requireFirebase() {
-  const fb = getFirebase();
-  if (!fb) throw new Error('Firebase is not configured. Add Firebase keys to .env.');
-  return fb;
+import { requireConvex } from './convex';
+
+type ConvexItemData = Record<string, unknown>;
+
+export async function saveProfileCloud(profile: Profile): Promise<void> {
+  await requireConvex().mutation(api.users.saveProfile, {
+    displayName: profile.displayName,
+    university: profile.university,
+    department: profile.department,
+    level: profile.level,
+    semester: profile.semester,
+    ...(profile.photoUri ? { photoUri: profile.photoUri } : {}),
+  });
 }
 
-export function mapFirebaseUser(user: User): { uid: string; email: string; displayName?: string; photoURL?: string } {
+export async function createUserDoc(name: string, email: string): Promise<void> {
+  await requireConvex().mutation(api.users.createUserDoc, { name, email });
+}
+
+function textOrUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+export async function loadProfileCloud(): Promise<Partial<Profile> | null> {
+  const data = await requireConvex().query(api.users.getProfile, {});
+  if (!data) return null;
   return {
-    uid: user.uid,
-    email: user.email ?? '',
-    displayName: user.displayName ?? undefined,
-    photoURL: user.photoURL ?? undefined,
-  };
-}
-
-export async function saveProfileCloud(uid: string, profile: Profile): Promise<void> {
-  const { db } = requireFirebase();
-  await setDoc(
-    doc(db, 'users', uid),
-    {
-      name: profile.displayName,
-      displayName: profile.displayName,
-      photo: profile.photoUri ?? null,
-      photoUri: profile.photoUri ?? null,
-      university: profile.university,
-      department: profile.department,
-      level: profile.level,
-      semester: profile.semester,
-      updatedAt: Date.now(),
-    },
-    { merge: true }
-  );
-}
-
-export async function createUserDoc(uid: string, name: string, email: string): Promise<void> {
-  const { db } = requireFirebase();
-  await setDoc(
-    doc(db, 'users', uid),
-    { name, displayName: name, email, createdAt: Date.now(), updatedAt: Date.now() },
-    { merge: true }
-  );
-}
-
-export async function loadProfileCloud(uid: string): Promise<Partial<Profile> | null> {
-  const { db } = requireFirebase();
-  const snap = await getDoc(doc(db, 'users', uid));
-  if (!snap.exists()) return null;
-  const data = snap.data() as Record<string, unknown>;
-  return {
-    displayName: typeof data.displayName === 'string' ? data.displayName : typeof data.name === 'string' ? data.name : undefined,
-    photoUri: typeof data.photoUri === 'string' ? data.photoUri : typeof data.photo === 'string' ? data.photo : undefined,
-    university: typeof data.university === 'string' ? data.university : undefined,
-    department: typeof data.department === 'string' ? data.department : undefined,
-    level: typeof data.level === 'string' ? data.level : undefined,
-    semester: typeof data.semester === 'string' ? data.semester : undefined,
+    displayName: textOrUndefined(data.displayName),
+    photoUri: textOrUndefined(data.photoUri),
+    university: textOrUndefined(data.university),
+    department: textOrUndefined(data.department),
+    level: textOrUndefined(data.level),
+    semester: textOrUndefined(data.semester),
   };
 }
 
 /** Best-effort cloud copy of a user-owned collection item. */
 export async function syncCollectionItem(
-  uid: string,
   collectionName: 'projects' | 'notes' | 'planner',
   item: { id: string }
 ): Promise<void> {
-  const { db } = requireFirebase();
-  await setDoc(doc(db, 'users', uid, collectionName, item.id), item, { merge: true });
+  // Convex rejects explicit undefined values, so drop them before sending.
+  const data = JSON.parse(JSON.stringify(item)) as ConvexItemData;
+  await requireConvex().mutation(api.collections.upsert, {
+    collection: collectionName,
+    itemId: item.id,
+    data,
+  });
 }
 
 export async function deleteCollectionItem(
-  uid: string,
   collectionName: 'projects' | 'notes' | 'planner',
   id: string
 ): Promise<void> {
-  const { db } = requireFirebase();
-  await deleteDoc(doc(db, 'users', uid, collectionName, id));
+  await requireConvex().mutation(api.collections.remove, { collection: collectionName, itemId: id });
 }
 
 export type CloudFileMeta = {
@@ -98,49 +68,24 @@ export type CloudFileMeta = {
   size?: number;
 };
 
-export async function listCloudFilesMeta(uid: string): Promise<CloudFileMeta[]> {
-  const { db } = requireFirebase();
-  const snap = await getDocs(collection(db, 'users', uid, 'files'));
-  return snap.docs.map((entry) => {
-    const data = entry.data() as Record<string, unknown>;
-    return {
-      id: entry.id,
-      name: typeof data.name === 'string' ? data.name : 'File',
-      url: typeof data.url === 'string' ? data.url : '',
-      path: typeof data.path === 'string' ? data.path : '',
-      createdAt: typeof data.createdAt === 'number' ? data.createdAt : Date.now(),
-      mimeType: typeof data.mimeType === 'string' ? data.mimeType : undefined,
-      size: typeof data.size === 'number' ? data.size : undefined,
-    };
-  });
+export async function listCloudFilesMeta(): Promise<CloudFileMeta[]> {
+  const rows = await requireConvex().query(api.files.list, {});
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    url: row.url,
+    path: row.path,
+    createdAt: row.createdAt,
+    mimeType: row.mimeType,
+    size: row.size,
+  }));
 }
 
-export async function saveCloudFileMeta(uid: string, meta: CloudFileMeta): Promise<void> {
-  const { db } = requireFirebase();
-  await setDoc(
-    doc(db, 'users', uid, 'files', meta.id),
-    {
-      name: meta.name,
-      url: meta.url,
-      path: meta.path,
-      createdAt: meta.createdAt,
-      mimeType: meta.mimeType ?? null,
-      size: meta.size ?? null,
-    },
-    { merge: true }
-  );
+export async function deleteCloudFileMeta(fileId: string): Promise<void> {
+  await requireConvex().mutation(api.files.remove, { fileId });
 }
 
-export async function deleteCloudFileMeta(uid: string, fileId: string): Promise<void> {
-  const { db } = requireFirebase();
-  await deleteDoc(doc(db, 'users', uid, 'files', fileId));
-}
-
-export async function fetchSubscriptionCloud(uid: string): Promise<{ active: boolean; status: string }> {
-  const { db } = requireFirebase();
-  const snap = await getDoc(doc(db, 'users', uid, 'subscription', 'current'));
-  if (!snap.exists()) return { active: false, status: 'inactive' };
-  const data = snap.data() as Record<string, unknown>;
-  const status = typeof data.status === 'string' ? data.status : data.active === true ? 'active' : 'inactive';
-  return { active: data.active === true, status };
+export async function fetchSubscriptionCloud(): Promise<{ active: boolean; status: string }> {
+  const result = await requireConvex().query(api.subscriptions.getCurrent, {});
+  return { active: result.active === true, status: result.status };
 }

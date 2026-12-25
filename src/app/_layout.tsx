@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBackground } from '@/components/ui/Background';
 import { ToastProvider } from '@/components/ui/Toast';
 import { AuthProvider, useAuth } from '@/services/auth';
+import { ConvexBackendProvider } from '@/services/convexAuth';
 import { configureNotifications, subscribeNotificationTaps } from '@/services/notifications';
 import { SubscriptionProvider } from '@/services/subscription';
 import { useAppTheme } from '@/theme';
@@ -78,11 +79,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <SubscriptionProvider>
-          <ToastProvider>
-            <RootNavigator />
-          </ToastProvider>
-        </SubscriptionProvider>
+        <ConvexBackendProvider>
+          <SubscriptionProvider>
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
+          </SubscriptionProvider>
+        </ConvexBackendProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

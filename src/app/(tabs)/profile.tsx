@@ -40,6 +40,7 @@ export default function ProfileScreen() {
   );
 
   const displayName = profile?.displayName?.trim() || user?.displayName?.trim() || 'Student';
+  const avatarUri = profile?.photoUri || user?.photoURL || '';
   const details = [
     { label: 'University', value: profile?.university },
     { label: 'Department', value: profile?.department },
@@ -68,8 +69,8 @@ export default function ProfileScreen() {
 
       <Card style={styles.profileCard}>
         <View style={styles.identityRow}>
-          {profile?.photoUri ? (
-            <Image source={{ uri: profile.photoUri }} style={styles.avatarImage} contentFit="cover" />
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
           ) : (
             <View style={[styles.avatarFallback, { backgroundColor: colors.primary }]}>
               <AppText variant="title" color={colors.onPrimary} weight="800">

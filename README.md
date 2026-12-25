@@ -14,7 +14,7 @@ It captures course material, stores it in a library, plans assignments and exams
 - Profile and settings: theme, notification preferences, profile edit.
 - Design system: indigo primary, light and dark themes, gold for Plus, moving background orbs, animated icons, press feedback.
 
-Most data is saved on the device first, then synced to Firestore and Storage when Firebase is configured.
+Most data is saved on the device first, then synced to Convex when configured. Firebase Auth handles sign-in.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ cp .env.example .env   # add your keys
 npx expo start
 ```
 
-Without Firebase keys, the app starts in a local-only mode and shows "Firebase is not configured".
+Without Firebase keys, the app starts in a local-only mode and shows "Firebase is not configured". Without Convex keys, AI and cloud sync are disabled.
 In non-production builds you can open the template preview at `/demo`.
 
 ## Scripts
@@ -56,14 +56,14 @@ src/data/         Templates and catalog data
 src/utils/        Format, reminders, ids
 src/validation/   Form checks
 src/theme/        Colors, spacing, theme provider
-functions/        Firebase Cloud Functions (TypeScript)
+convex/          Convex backend (TypeScript)
 tests/            Jest unit tests
 docs/             Project docs
 ```
 
 ## Cloud setup
 
-Firebase rules, Storage rules and Cloud Functions are in this repo, but they are not deployed.
+The Convex backend is in `convex/`. Firebase Auth is used for sign-in only.
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the steps and the required secrets.
 
 ## Docs
@@ -81,7 +81,5 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the steps and the required secr
 
 ## Known gaps
 
-- App icons, splash image and adaptive icon are still Expo template placeholders.
 - Cloud sync pulls nothing back on a new device. Local data is the source of truth in this version.
-- `functions/` dependencies are not installed in this workspace, so the Cloud Functions were not built here.
 - No device or emulator run was done in this workspace.

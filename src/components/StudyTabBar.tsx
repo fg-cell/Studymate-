@@ -31,14 +31,14 @@ export type StudyTabBarState = {
   routes: { key: string; name: string; params?: object }[];
 };
 
-export type StudyTabBarNavigation = {
+export type StudyTabBarEmitter = {
   emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-  navigate: (name: string, params?: object) => void;
 };
 
 export type StudyTabBarProps = {
   state: StudyTabBarState;
-  navigation: StudyTabBarNavigation;
+  emitter: StudyTabBarEmitter;
+  navigateToTab: (routeKey: string) => void;
 };
 
 function TabItem({
@@ -110,7 +110,7 @@ function TabItem({
   );
 }
 
-export function StudyTabBar({ state, navigation }: StudyTabBarProps) {
+export function StudyTabBar({ state, emitter, navigateToTab }: StudyTabBarProps) {
   const { colors, isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
 
@@ -140,13 +140,13 @@ export function StudyTabBar({ state, navigation }: StudyTabBarProps) {
                 meta={meta}
                 focused={focused}
                 onPress={() => {
-                  const event = navigation.emit({
+                  const event = emitter.emit({
                     type: 'tabPress',
                     target: route.key,
                     canPreventDefault: true,
                   });
                   if (!focused && !event.defaultPrevented) {
-                    navigation.navigate(route.name, route.params);
+                    navigateToTab(route.key);
                   }
                 }}
               />

@@ -7,7 +7,13 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => {
         const tabProps = props as unknown as StudyTabBarProps;
-        return <StudyTabBar state={tabProps.state} navigation={tabProps.navigation} />;
+        return (
+          <StudyTabBar
+            state={tabProps.state}
+            emitter={tabProps.emitter}
+            navigateToTab={tabProps.navigateToTab}
+          />
+        );
       }}
       screenOptions={{
         headerShown: false,

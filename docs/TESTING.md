@@ -23,13 +23,13 @@ Tests live in `tests/` and run with the `jest-expo` preset.
 
 Current result: 4 suites, 27 tests, all pass.
 
-Only pure code is unit tested. Screens, Firebase calls and native modules need a device or emulator.
+Only pure code is unit tested. Screens, Convex calls and native modules need a device or emulator.
 
 ## What is not tested here
 
 - No device or emulator run.
-- No Cloud Functions build or emulator test. `functions/node_modules` is not installed.
-- No Firebase live tests. Rules and functions are not deployed.
+- No Convex function tests beyond typecheck and deploy.
+- No live Convex data tests. Functions are not deployed to production.
 - No UI screenshots or browser click-through.
 
 ## Manual checks to do on a device
@@ -39,4 +39,4 @@ Only pure code is unit tested. Screens, Firebase calls and native modules need a
 3. Upload and scan a file; open it in the viewer (development build).
 4. Add a planner item; allow notifications; check the reminder.
 5. Run AI tools as Free (lock card) and as Plus (result).
-6. Pay with Stripe test card; check the subscription document and Plus state.
+6. Pay with Stripe test card; check the subscription state and Plus state.

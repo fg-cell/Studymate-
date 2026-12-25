@@ -1,4 +1,4 @@
-import { isFirebaseConfigured } from '@/config/env';
+import { isConvexConfigured } from '@/config/env';
 import type { Profile } from '@/types';
 
 import { loadProfileCloud, saveProfileCloud } from './cloud';
@@ -34,13 +34,13 @@ export async function loadProfile(uid: string | null): Promise<Profile> {
   const hasLocalContent = Boolean(
     local.displayName || local.university || local.department || local.level || local.semester || local.photoUri
   );
-  if (hasLocalContent || !uid || !isFirebaseConfigured) return local;
+  if (hasLocalContent || !uid || !isConvexConfigured) return local;
 
   try {
-    const cloud = await loadProfileCloud(uid);
+    const cloud = await loadProfileCloud();
     if (cloud) return normalizeProfile(cloud);
   } catch {
-    // Missing cloud profile or undeployed rules. Local data stays the source of truth.
+    // Missing cloud profile. Local data stays the source of truth.
   }
   return local;
 }
@@ -55,12 +55,12 @@ export async function saveProfile(uid: string | null, profile: Profile): Promise
   const clean = normalizeProfile(profile);
   await writeJson(scopedKey(uid, 'profile'), clean);
 
-  if (!uid || !isFirebaseConfigured) {
+  if (!uid || !isConvexConfigured) {
     return { synced: false, message: 'Saved on this device.' };
   }
 
   try {
-    await saveProfileCloud(uid, clean);
+    await saveProfileCloud(clean);
     return { synced: true, message: 'Saved.' };
   } catch {
     return { synced: false, message: 'Saved on this device. Cloud sync failed.' };
